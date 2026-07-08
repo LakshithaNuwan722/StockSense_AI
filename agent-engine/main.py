@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from db_tools import test_connection
 from agents.inventory_agent import inventory_agent, get_all_low_stock
 from agents.forecast_agent import forecast_agent
+from agents.report_agent import report_agent
 
 app = FastAPI(title="StockSense AI Agent Engine")
 
@@ -31,7 +32,9 @@ async def orchestrate(body: dict):
     query = body.get("query", "").lower()
     
     try:
-        if any(word in query for word in ["forecast", "run out", "when will", "how long"]):
+        if any(word in query for word in ["report", "summary", "full report", "executive"]):
+            answer = report_agent(body.get("query", ""))
+        elif any(word in query for word in ["forecast", "run out", "when will", "how long"]):
             answer = forecast_agent(body.get("query", ""))
         else:
             answer = inventory_agent(body.get("query", ""))
