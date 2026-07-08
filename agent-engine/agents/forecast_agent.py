@@ -1,0 +1,89 @@
+# agent-engine/agents/forecast_agent.py
+import psycopg2
+from psycopg2.extras import RealDictCursor
+import os
+from dotenv import load_dotenv
+from groq import Groq
+
+load_dotenv()
+
+client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+
+def get_db_connection():
+    return psycopg2.connect(
+        host=os.getenv("DB_HOST"),
+        database=os.getenv("DB_NAME"),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD")
+    )
+
+def get_product_forecast(product_name: str):
+    conn = get_db_connection()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
+
+    cur.execute("""
+        SELECT id, name, stock, reorder_threshold 
+        FROM products 
+        WHERE name ILIKE %s
+    """, (f"%{product_name}%",))
+    
+    product = cur.fetchone()
+    
+    if not product:
+        conn.close()
+        return f"Sorry, I couldn't find any product matching '{product_name}'."
+
+    product_id = product['id']
+    current_stock = product['stock']
+
+    cur.execute("""
+        SELECT 
+            COALESCE(AVG(quantity_sold), 1) as avg_daily_sales,
+            COALESCE(SUM(quantity_sold), 0) as total_30_days
+        FROM sales_history 
+        WHERE product_id = %s 
+        AND sale_date >= CURRENT_DATE - INTERVAL '30 days'
+    """, (product_id,))
+    
+    sales_data = cur.fetchone()
+    avg_daily = float(sales_data['avg_daily_sales']) if sales_data['avg_daily_sales'] else 1
+    total_30 = sales_data['total_30_days'] or 0
+
+    conn.close()
+
+    days_until_stockout = current_stock / avg_daily if avg_daily > 0 else 999
+    recommended_reorder = int(avg_daily * 30)
+
+    prompt = f"""
+    Product: {product['name']}
+    Current Stock: {current_stock}
+    Average Daily Sales (last 30 days): {avg_daily:.1f}
+    Total sold in last 30 days: {total_30}
+    Days until stockout: {days_until_stockout:.0f}
+    Recommended reorder quantity: {recommended_reorder}
+
+    Give a clear and helpful forecasting answer.
+    """
+
+    response = client.chat.completions.create(
+        model="llama-3.3-70b-versatile",
+        messages=[{"role": "user", "content": prompt}]
+    )
+
+    return response.choices[0].message.content
+
+
+def forecast_agent(query: str) -> str:
+    words = query.lower().split()
+    product_name = None
+    
+    for i, word in enumerate(words):
+        if word in ["product", "for", "of"]:
+            if i + 1 < len(words):
+                product_name = words[i + 1]
+                break
+    
+    if not product_name:
+        return "Please specify a product name. Example: 'When will Wireless Mouse run out?'"
+
+    return get_product_forecast(product_name)
