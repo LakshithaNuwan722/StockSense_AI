@@ -19,7 +19,7 @@ def get_db_connection():
     )
 
 def get_all_low_stock():
-    """Low stock products සියල්ලම ගෙන එන function එක"""
+    """The function brings all low stock products"""
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     
@@ -35,7 +35,7 @@ def get_all_low_stock():
     return results
 
 def get_product_stock(product_name):
-    """නිශ්චිත product එකක stock එක ගෙන එන function එක"""
+    """The function gets the stock of a specific product"""
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     
@@ -50,7 +50,7 @@ def get_product_stock(product_name):
     return result
 
 def get_category_summary():
-    """Category අනුව stock summary එකක් ගෙන එන function එක"""
+    """The function gets a summary of inventory by category"""
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     
@@ -72,9 +72,9 @@ def get_category_summary():
 
 def inventory_agent(query: str) -> str:
     """
-    User query එකට අනුව inventory data එක ගෙන Groq LLM එකෙන් natural language answer එකක් දෙන function එක
+    The function takes a user query and returns a natural language answer based on inventory data using Groq LLM.
     """
-    # Low stock query එකක් නම්
+    # If low stock query
     if "low" in query.lower() or "stock" in query.lower():
         data = get_all_low_stock()
         prompt = f"""
@@ -85,7 +85,7 @@ def inventory_agent(query: str) -> str:
         Please give a clear, friendly answer about low stock products.
         """
     
-    # Category summary එකක් නම්
+    # If category summary query
     elif "category" in query.lower() or "summary" in query.lower():
         data = get_category_summary()
         prompt = f"""
@@ -111,7 +111,7 @@ def inventory_agent(query: str) -> str:
         Please answer clearly.
         """
 
-    # Groq LLM එකෙන් answer එක ගන්න
+    # Get the amswer from Groq LLM
     response = client.chat.completions.create(
         model="llama-3.3-70b-versatile",
         messages=[{"role": "user", "content": prompt}]
