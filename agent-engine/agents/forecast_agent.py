@@ -55,14 +55,17 @@ def get_product_forecast(product_name: str):
     recommended_reorder = int(avg_daily * 30)
 
     prompt = f"""
-    Product: {product['name']}
-    Current Stock: {current_stock}
-    Average Daily Sales (last 30 days): {avg_daily:.1f}
-    Total sold in last 30 days: {total_30}
-    Days until stockout: {days_until_stockout:.0f}
-    Recommended reorder quantity: {recommended_reorder}
+    You are a helpful inventory forecasting assistant.
 
-    Give a clear and helpful forecasting answer.
+    Product Name: {product['name']}
+    Current Stock: {current_stock} units
+    Average Daily Sales (last 30 days): {avg_daily:.1f} units
+    Total sold in last 30 days: {total_30} units
+    Estimated days until stockout: {days_until_stockout:.0f} days
+    Recommended reorder quantity: {recommended_reorder} units
+
+    Please give a clear, professional and concise forecasting report. 
+    Include the key numbers and a short recommendation.
     """
 
     response = client.chat.completions.create(
