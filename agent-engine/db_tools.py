@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 def get_db_connection():
-    """PostgreSQL database එකට connect වෙන function එක"""
+    """The function postgreSQL connect to the database"""
     try:
         conn = psycopg2.connect(
             host=os.getenv("DB_HOST"),
@@ -21,7 +21,7 @@ def get_db_connection():
         return None
 
 def test_connection():
-    """Database connection එක test කරන function එක"""
+    """The function test the Database connection"""
     conn = get_db_connection()
     if conn:
         print("✅ Database connection successful!")
