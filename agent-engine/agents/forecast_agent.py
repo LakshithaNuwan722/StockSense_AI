@@ -74,16 +74,24 @@ def get_product_forecast(product_name: str):
 
 
 def forecast_agent(query: str) -> str:
-    words = query.lower().split()
-    product_name = None
+    # Try to find product name from the query
+    conn = get_db_connection()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
     
-    for i, word in enumerate(words):
-        if word in ["product", "for", "of"]:
-            if i + 1 < len(words):
-                product_name = words[i + 1]
-                break
-    
-    if not product_name:
-        return "Please specify a product name. Example: 'When will Wireless Mouse run out?'"
+    cur.execute("SELECT name FROM products")
+    all_products = [row['name'].lower() for row in cur.fetchall()]
+    conn.close()
 
-    return get_product_forecast(product_name)
+    query_lower = query.lower()
+    
+    # Check if any product name exists in the query
+    found_product = None
+    for product in all_products:
+        if product in query_lower:
+            found_product = product
+            break
+    
+    if found_product:
+        return get_product_forecast(found_product)
+    else:
+        return "Please specify a product name clearly. Example: 'When will Wireless Mouse run out?'"
