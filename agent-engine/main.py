@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from db_tools import test_connection
 from agents.inventory_agent import inventory_agent, get_all_low_stock
+from agents.forecast_agent import forecast_agent
 
 app = FastAPI(title="StockSense AI Agent Engine")
 
@@ -27,10 +28,14 @@ def health_check():
 
 @app.post("/orchestrate")
 async def orchestrate(body: dict):
-    """Main endpoint - Call agent base on user query"""
-    query = body.get("query", "")
+    query = body.get("query", "").lower()
+    
     try:
-        answer = inventory_agent(query)
+        if any(word in query for word in ["forecast", "run out", "when will", "how long"]):
+            answer = forecast_agent(body.get("query", ""))
+        else:
+            answer = inventory_agent(body.get("query", ""))
+            
         return {"answer": answer, "status": "success"}
     except Exception as e:
         return {"error": str(e), "status": "error"}
