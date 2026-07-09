@@ -2,9 +2,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from db_tools import test_connection
-from agents.inventory_agent import inventory_agent, get_all_low_stock
-from agents.forecast_agent import forecast_agent
-from agents.report_agent import report_agent
+from orchestrator import run_orchestrator
 
 app = FastAPI(title="StockSense AI Agent Engine")
 
@@ -25,29 +23,15 @@ def health_check():
         "database": "connected" if db_status else "disconnected"
     }
 
-# ==================== Inventory Agent Endpoints ====================
-
 @app.post("/orchestrate")
 async def orchestrate(body: dict):
-    query = body.get("query", "").lower()
-    
+    query = body.get("query", "")
     try:
-        if any(word in query for word in ["report", "summary", "full report", "executive"]):
-            answer = report_agent(body.get("query", ""))
-        elif any(word in query for word in ["forecast", "run out", "when will", "how long"]):
-            answer = forecast_agent(body.get("query", ""))
-        else:
-            answer = inventory_agent(body.get("query", ""))
-            
+        # Use LangGraph Orchestrator
+        answer = run_orchestrator(query)
         return {"answer": answer, "status": "success"}
     except Exception as e:
         return {"error": str(e), "status": "error"}
-
-@app.get("/inventory/low-stock")
-def get_low_stock_products():
-    """To return Low stock products list"""
-    products = get_all_low_stock()
-    return {"products": products}
 
 if __name__ == "__main__":
     import uvicorn
