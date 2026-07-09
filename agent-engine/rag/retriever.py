@@ -16,5 +16,8 @@ def get_retriever():
 
 def retrieve_context(query: str):
     retriever = get_retriever()
-    docs = retriever.get_relevant_documents(query)
+    
+    # Updated method (new LangChain version)
+    docs = retriever.invoke(query)
+    
     return "\n".join([doc.page_content for doc in docs])
