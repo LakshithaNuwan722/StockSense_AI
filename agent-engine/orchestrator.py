@@ -1,8 +1,9 @@
 # agent-engine/orchestrator.py
-from typing import TypedDict, Literal
+from typing import TypedDict, Literal, Optional
 from langgraph.graph import StateGraph, END
 from groq import Groq
 import os
+import logging
 from dotenv import load_dotenv
 
 from agents.inventory_agent import inventory_agent
@@ -11,6 +12,10 @@ from agents.report_agent import report_agent
 
 load_dotenv()
 
+# Setup logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
 # Define the state
@@ -18,60 +23,79 @@ class AgentState(TypedDict):
     query: str
     intent: str
     response: str
+    error: Optional[str]
 
-# Intent Classifier using Groq
+# Improved Intent Classifier
 def classify_intent(state: AgentState) -> AgentState:
     query = state["query"]
+    logger.info(f"Classifying intent for query: {query}")
     
     prompt = f"""
-    You are an intent classifier for an inventory system.
-    Classify the user query into one of these categories:
-    - inventory: questions about current stock, low stock, product details
-    - forecast: questions about when stock will run out, demand prediction
-    - report: requests for full reports, summaries, or executive overviews
-
+    You are an expert intent classifier for an inventory management system.
+    
+    Classify the following user query into exactly one of these categories:
+    - inventory: Questions about current stock levels, low stock items, product details, or availability
+    - forecast: Questions about future demand, when stock will run out, or sales predictions
+    - report: Requests for comprehensive reports, summaries, executive overviews, or multiple insights
+    
     Query: {query}
-
-    Reply with only one word: inventory, forecast, or report
+    
+    Reply with ONLY one of these words: inventory, forecast, or report
     """
 
-    response = client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
-        messages=[{"role": "user", "content": prompt}]
-    )
-    
-    intent = response.choices[0].message.content.strip().lower()
-    
-    # Fallback
-    if intent not in ["inventory", "forecast", "report"]:
-        intent = "inventory"
-    
-    return {"query": query, "intent": intent, "response": ""}
+    try:
+        response = client.chat.completions.create(
+            model="llama-3.3-70b-versatile",
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.1
+        )
+        
+        intent = response.choices[0].message.content.strip().lower()
+        
+        # Validate intent
+        if intent not in ["inventory", "forecast", "report"]:
+            intent = "inventory"
+            logger.warning(f"Invalid intent detected, defaulting to inventory")
+        
+        logger.info(f"Classified intent: {intent}")
+        return {"query": query, "intent": intent, "response": "", "error": None}
+        
+    except Exception as e:
+        logger.error(f"Error in intent classification: {str(e)}")
+        return {"query": query, "intent": "inventory", "response": "", "error": str(e)}
 
 # Route to correct agent
 def route_to_agent(state: AgentState) -> str:
-    intent = state["intent"]
-    if intent == "inventory":
-        return "inventory"
-    elif intent == "forecast":
-        return "forecast"
-    else:
-        return "report"
+    intent = state.get("intent", "inventory")
+    logger.info(f"Routing to agent: {intent}")
+    return intent
 
-# Agent nodes
+# Agent nodes with error handling
 def call_inventory_agent(state: AgentState) -> AgentState:
-    response = inventory_agent(state["query"])
-    return {"query": state["query"], "intent": state["intent"], "response": response}
+    try:
+        response = inventory_agent(state["query"])
+        return {"query": state["query"], "intent": state["intent"], "response": response, "error": None}
+    except Exception as e:
+        logger.error(f"Inventory agent error: {str(e)}")
+        return {"query": state["query"], "intent": state["intent"], "response": "Sorry, there was an error processing your inventory request.", "error": str(e)}
 
 def call_forecast_agent(state: AgentState) -> AgentState:
-    response = forecast_agent(state["query"])
-    return {"query": state["query"], "intent": state["intent"], "response": response}
+    try:
+        response = forecast_agent(state["query"])
+        return {"query": state["query"], "intent": state["intent"], "response": response, "error": None}
+    except Exception as e:
+        logger.error(f"Forecast agent error: {str(e)}")
+        return {"query": state["query"], "intent": state["intent"], "response": "Sorry, there was an error processing your forecast request.", "error": str(e)}
 
 def call_report_agent(state: AgentState) -> AgentState:
-    response = report_agent(state["query"])
-    return {"query": state["query"], "intent": state["intent"], "response": response}
+    try:
+        response = report_agent(state["query"])
+        return {"query": state["query"], "intent": state["intent"], "response": response, "error": None}
+    except Exception as e:
+        logger.error(f"Report agent error: {str(e)}")
+        return {"query": state["query"], "intent": state["intent"], "response": "Sorry, there was an error generating the report.", "error": str(e)}
 
-# Build the graph
+# Build the improved graph
 def build_graph():
     workflow = StateGraph(AgentState)
     
@@ -81,8 +105,10 @@ def build_graph():
     workflow.add_node("forecast", call_forecast_agent)
     workflow.add_node("report", call_report_agent)
     
-    # Add edges
+    # Set entry point
     workflow.set_entry_point("classify")
+    
+    # Add conditional routing
     workflow.add_conditional_edges(
         "classify",
         route_to_agent,
@@ -93,14 +119,30 @@ def build_graph():
         }
     )
     
+    # Add end edges
     workflow.add_edge("inventory", END)
     workflow.add_edge("forecast", END)
     workflow.add_edge("report", END)
     
     return workflow.compile()
 
-# Main function to run orchestrator
+# Main function with better error handling
 def run_orchestrator(query: str) -> str:
-    graph = build_graph()
-    result = graph.invoke({"query": query, "intent": "", "response": ""})
-    return result["response"]
+    try:
+        graph = build_graph()
+        result = graph.invoke({
+            "query": query, 
+            "intent": "", 
+            "response": "", 
+            "error": None
+        })
+        
+        if result.get("error"):
+            logger.error(f"Orchestrator error: {result['error']}")
+            return "Sorry, an error occurred while processing your request."
+            
+        return result["response"]
+        
+    except Exception as e:
+        logger.error(f"Critical error in orchestrator: {str(e)}")
+        return "Sorry, the system encountered an unexpected error. Please try again later."
