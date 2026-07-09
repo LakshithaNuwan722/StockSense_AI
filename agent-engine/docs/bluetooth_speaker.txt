@@ -1,0 +1,5 @@
+Bluetooth Speaker:
+- Minimum storage temperature: 10°C
+- Lead time: 14 days
+- Reorder minimum quantity: 50 units
+- Warranty: 1 year

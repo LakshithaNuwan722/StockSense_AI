@@ -1,0 +1,5 @@
+Wireless Mouse:
+- Minimum storage temperature: 5°C
+- Lead time: 7 days
+- Reorder minimum quantity: 100 units
+- Recommended storage humidity: below 60%
