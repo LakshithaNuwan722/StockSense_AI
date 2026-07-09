@@ -1,6 +1,7 @@
 # agent-engine/agents/report_agent.py
 from agents.inventory_agent import get_all_low_stock, get_category_summary
 from agents.forecast_agent import get_product_forecast
+from rag.retriever import retrieve_context
 import os
 from dotenv import load_dotenv
 from groq import Groq
@@ -10,17 +11,17 @@ load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
 def generate_full_report():
-    # Get data from other agents
     low_stock = get_all_low_stock()
     category_summary = get_category_summary()
     
-    # Create a simple forecast for one low stock product (if exists)
     forecast_info = ""
     if low_stock:
         first_product = low_stock[0]['name']
         forecast_info = get_product_forecast(first_product)
     
-    # Build the report prompt
+    # RAG retrieval
+    rag_context = retrieve_context("product storage temperature lead time reorder rules")
+    
     prompt = f"""
     You are a professional inventory analyst.
 
@@ -33,11 +34,11 @@ def generate_full_report():
     Forecast Information:
     {forecast_info}
 
+    Additional Information from Documents:
+    {rag_context}
+
     Please generate a clear and professional executive inventory report.
-    Include:
-    - Current low stock items
-    - Category-wise summary
-    - Key recommendations
+    Include key numbers, recommendations, and any relevant information from the documents.
     """
 
     response = client.chat.completions.create(
