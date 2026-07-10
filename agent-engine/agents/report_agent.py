@@ -48,15 +48,16 @@ def generate_full_report():
     **Low Stock Items**
     - [Product]: [stock] units (~[days] days left)
     - [Product]: [stock] units
-    - ... (list all low stock items, max 8)
+    - ... (list all low stock items)
 
     **Category Overview**
     - [Category]: [products] products, [total] units ([low] low)
     - ...
 
     **Urgent Actions**
-    - Reorder [quantity] units of [Product] immediately
-    - [Other actionable recommendation]
+    - [High Priority] Reorder [quantity] units of [Product] immediately (stockout expected in ~[X] days)
+    - [Medium Priority] Review and reorder the following items within 3-5 days: [Product], [Product]
+    - [Recommendation] Verify lead times and minimum reorder quantities for all low-stock items
 
     **Documents Info**
     - [Product]: Lead time [X] days, Min reorder [Y] units
