@@ -38,7 +38,6 @@ def get_product_forecast(product_name: str):
     current_stock = product['stock']
     product_name = product['name']
 
-    # Get sales data (last 30 days)
     cur.execute("""
         SELECT 
             COALESCE(AVG(quantity_sold), 1) as avg_daily_sales,
@@ -54,34 +53,26 @@ def get_product_forecast(product_name: str):
 
     conn.close()
 
-    # === Improved Calculations ===
     days_until_stockout = current_stock / avg_daily if avg_daily > 0 else 999
-    
-    # New logic: 21 days buffer + 7 days safety stock
     base_reorder = int(avg_daily * 21)
     safety_stock = int(avg_daily * 7)
     recommended_reorder = base_reorder + safety_stock
 
-    # Try to get lead time from RAG
     rag_context = retrieve_context(f"{product_name} lead time reorder rules")
-    
-    # Build improved prompt
+
     prompt = f"""
     You are a professional inventory forecasting assistant.
 
     Product: {product_name}
     Current Stock: {current_stock} units
-    Average Daily Sales (last 30 days): {avg_daily:.1f} units
-    Total sold in last 30 days: {total_30} units
-    Estimated days until stockout: {days_until_stockout:.0f} days
-
-    Recommended Reorder: {recommended_reorder} units 
-    (21-day buffer + 7-day safety stock)
+    Average Daily Sales: {avg_daily:.1f} units
+    Days until stockout: {days_until_stockout:.0f} days
+    Recommended Reorder: {recommended_reorder} units
 
     Additional context from documents:
     {rag_context}
 
-    Generate a **concise and clear** forecasting report using this format:
+    Generate a **short and clear** forecasting report in this exact format:
 
     **{product_name} Forecast**
     - Current Stock: {current_stock} units
@@ -89,12 +80,12 @@ def get_product_forecast(product_name: str):
     - Days Until Stockout: ~{days_until_stockout:.0f} days
     - Recommended Reorder: {recommended_reorder} units
 
-    Key Insight: [One short sentence]
+    Key Insight: [One short sentence about urgency]
 
     Documents Info:
-    - Lead Time: [from documents if available]
-    - Min Reorder: [from documents if available]
-    - Storage: [from documents if available]
+    - Lead Time: [value if available]
+    - Min Reorder: [value if available]
+    - Storage: [value if available]
     """
 
     response = client.chat.completions.create(
