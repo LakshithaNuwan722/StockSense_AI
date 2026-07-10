@@ -37,8 +37,30 @@ def generate_full_report():
     Additional Information from Documents:
     {rag_context}
 
-    Please generate a clear and professional executive inventory report.
-    Include key numbers, recommendations, and any relevant information from the documents.
+    Generate a **concise and well-structured** executive inventory report using this exact format:
+
+    **Executive Inventory Report**
+
+    **Summary**
+    - Low Stock Products: [number]
+    - Most Critical: [Product name] ([days] days left)
+
+    **Low Stock Items**
+    - [Product]: [stock] units ([days] days left)
+    - [Product]: [stock] units
+    - ... (max 8 items)
+
+    **Category Overview**
+    - [Category]: [products] products, [total] units ([low] low)
+    - ...
+
+    **Urgent Actions**
+    - [Action 1]
+    - [Action 2]
+
+    **Documents Info**
+    - [Product]: Lead time [X] days, Min reorder [Y] units
+    - ...
     """
 
     response = client.chat.completions.create(
