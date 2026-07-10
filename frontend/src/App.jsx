@@ -1,5 +1,5 @@
 // frontend/src/App.jsx
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import ChatBox from './components/ChatBox';
 import AlertPanel from './components/AlertPanel';
 
@@ -16,6 +16,15 @@ function App() {
     }
   };
 
+  useEffect(() => {
+    fetchAlerts(); // Load initially
+
+    // Auto-refresh every 30 seconds
+    const interval = setInterval(fetchAlerts, 30000);
+
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", height: "100vh" }}>
       {/* Left Side - Chat */}
@@ -28,7 +37,27 @@ function App() {
 
       {/* Right Side - Dashboard */}
       <div style={{ padding: "20px", overflowY: "auto" }}>
-        <h2 style={{ margin: "0 0 16px" }}>Low Stock Alerts</h2>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+          <h2 style={{ margin: 0 }}>Low Stock Alerts</h2>
+          <button 
+            onClick={fetchAlerts}
+            style={{ 
+              padding: "6px 14px", 
+              background: "#2563eb", 
+              color: "white", 
+              border: "none", 
+              borderRadius: "6px",
+              cursor: "pointer"
+            }}
+          >
+            Refresh
+          </button>
+        </div>
+        
+        <p style={{ color: "#666", fontSize: "13px", marginBottom: "16px" }}>
+          Auto-refreshes every 30 seconds
+        </p>
+
         <AlertPanel alerts={alerts} />
       </div>
     </div>
