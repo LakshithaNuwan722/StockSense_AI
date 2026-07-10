@@ -37,26 +37,26 @@ def generate_full_report():
     Additional Information from Documents:
     {rag_context}
 
-    Generate a **concise and well-structured** executive inventory report using this exact format:
+    Generate a **concise, clear and professional** executive inventory report using this exact format:
 
     **Executive Inventory Report**
 
     **Summary**
     - Low Stock Products: [number]
-    - Most Critical: [Product name] ([days] days left)
+    - Most Critical: [Product name] (~[days] days until stockout)
 
     **Low Stock Items**
-    - [Product]: [stock] units ([days] days left)
+    - [Product]: [stock] units (~[days] days left)
     - [Product]: [stock] units
-    - ... (max 8 items)
+    - ... (list all low stock items, max 8)
 
     **Category Overview**
     - [Category]: [products] products, [total] units ([low] low)
     - ...
 
     **Urgent Actions**
-    - [Action 1]
-    - [Action 2]
+    - Reorder [quantity] units of [Product] immediately
+    - [Other actionable recommendation]
 
     **Documents Info**
     - [Product]: Lead time [X] days, Min reorder [Y] units
