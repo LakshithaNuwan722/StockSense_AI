@@ -32,6 +32,13 @@ async def orchestrate(body: dict):
         return {"answer": answer, "status": "success"}
     except Exception as e:
         return {"error": str(e), "status": "error"}
+    
+# ==================== Low Stock Endpoint ====================
+@app.get("/inventory/low-stock")
+def get_low_stock_products():
+    from agents.inventory_agent import get_all_low_stock
+    products = get_all_low_stock()
+    return {"products": products}    
 
 if __name__ == "__main__":
     import uvicorn
