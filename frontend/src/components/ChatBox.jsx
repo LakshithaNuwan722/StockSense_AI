@@ -1,78 +1,164 @@
 // frontend/src/components/ChatBox.jsx
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import axios from 'axios';
+
+const QUICK_PROMPTS = [
+  'Low stock summary',
+  'Top 5 critical items',
+  'Reorder suggestions',
+  'Forecast next week',
+  'Sales trend analysis',
+];
+
+function formatTime(date) {
+  return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+}
 
 export default function ChatBox() {
   const [messages, setMessages] = useState([
-    { role: "assistant", text: "Hi! Ask me about your inventory — stock levels, forecasts, or reports." }
+    {
+      role: 'assistant',
+      text: '👋 Hello! I\'m your AI inventory analyst. I can help you with:\n\n• **Stock level analysis** and alerts\n• **Demand forecasting** and trends\n• **Reorder recommendations** based on historical data\n• **Inventory reports** and insights\n\nWhat would you like to explore?',
+      time: new Date(),
+    }
   ]);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const messagesEndRef = useRef(null);
 
-  const sendMessage = async () => {
-    if (!input.trim()) return;
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, loading]);
 
-    const userMessage = { role: "user", text: input };
+  const sendMessage = async (text) => {
+    const query = text || input.trim();
+    if (!query) return;
+
+    const userMessage = { role: 'user', text: query, time: new Date() };
     setMessages(prev => [...prev, userMessage]);
-    setInput("");
+    setInput('');
     setLoading(true);
 
     try {
-      const { data } = await axios.post("http://localhost:3000/api/chat", {
-        query: input
-      });
-
-      setMessages(prev => [...prev, { role: "assistant", text: data.answer }]);
+      const { data } = await axios.post('http://localhost:3000/api/chat', { query });
+      setMessages(prev => [...prev, {
+        role: 'assistant',
+        text: data.answer,
+        time: new Date(),
+      }]);
     } catch (error) {
-      setMessages(prev => [...prev, { 
-        role: "assistant", 
-        text: "Sorry, I couldn't reach the server. Please try again." 
+      setMessages(prev => [...prev, {
+        role: 'assistant',
+        text: '⚠️ Unable to reach the AI engine. Please check the backend connection and try again.',
+        time: new Date(),
+        isError: true,
       }]);
     } finally {
       setLoading(false);
     }
   };
 
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  };
+
+  // Render message text with basic markdown-like formatting
+  const renderText = (text) => {
+    const lines = text.split('\n');
+    return lines.map((line, i) => {
+      // Bold text **text**
+      const parts = line.split(/\*\*(.*?)\*\*/g);
+      return (
+        <span key={i}>
+          {parts.map((part, j) =>
+            j % 2 === 1 ? <strong key={j}>{part}</strong> : part
+          )}
+          {i < lines.length - 1 && <br />}
+        </span>
+      );
+    });
+  };
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
-      <div style={{ flex: 1, overflowY: "auto", padding: "12px" }}>
+    <>
+      {/* Messages */}
+      <div className="chat-messages">
         {messages.map((msg, index) => (
-          <div key={index} style={{ 
-            display: "flex", 
-            justifyContent: msg.role === "user" ? "flex-end" : "flex-start",
-            marginBottom: "8px" 
-          }}>
-            <span style={{
-              background: msg.role === "user" ? "#2563eb" : "#f0f0f0",
-              color: msg.role === "user" ? "white" : "#1a1a1a",
-              padding: "8px 14px",
-              borderRadius: "16px",
-              maxWidth: "75%",
-              fontSize: "14px",
-              lineHeight: "1.6"
-            }}>
-              {msg.text}
-            </span>
+          <div key={index} className={`message-wrapper ${msg.role}`}>
+            <div className={`message-avatar ${msg.role}`}>
+              {msg.role === 'assistant' ? '🤖' : '👤'}
+            </div>
+            <div>
+              <div className={`message-bubble ${msg.role} ${msg.isError ? 'error' : ''}`}
+                style={msg.isError ? { borderColor: 'rgba(255,71,87,0.3)', background: 'rgba(255,71,87,0.05)' } : {}}>
+                {renderText(msg.text)}
+              </div>
+              <div className="message-time">{formatTime(msg.time)}</div>
+            </div>
           </div>
         ))}
-        {loading && <div style={{ color: "#888", fontSize: "13px" }}>Thinking...</div>}
+
+        {loading && (
+          <div className="message-wrapper assistant">
+            <div className="message-avatar ai">🤖</div>
+            <div>
+              <div className="ai-thinking">
+                <div className="ai-thinking-pulse" />
+                <span>Analyzing inventory data...</span>
+              </div>
+              <div className="typing-indicator" style={{ marginTop: '6px' }}>
+                <div className="typing-dot" />
+                <div className="typing-dot" />
+                <div className="typing-dot" />
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div ref={messagesEndRef} />
       </div>
 
-      <div style={{ display: "flex", gap: "8px", padding: "12px", borderTop: "1px solid #eee" }}>
-        <input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && sendMessage()}
-          placeholder="Ask about your inventory..."
-          style={{ flex: 1, padding: "10px 14px", borderRadius: "8px", border: "1px solid #ccc" }}
-        />
-        <button 
-          onClick={sendMessage}
-          style={{ padding: "10px 20px", background: "#2563eb", color: "white", border: "none", borderRadius: "8px", cursor: "pointer" }}
-        >
-          Send
-        </button>
+      {/* Input Area */}
+      <div className="chat-input-area">
+        <div className="chat-input-wrapper">
+          <input
+            id="chat-input"
+            className="chat-input"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Ask about inventory, stock levels, or forecasts..."
+            disabled={loading}
+            autoComplete="off"
+          />
+          <button
+            id="send-btn"
+            className="send-btn"
+            onClick={() => sendMessage()}
+            disabled={loading || !input.trim()}
+            title="Send message"
+          >
+            ➤
+          </button>
+        </div>
+
+        <div className="quick-prompts">
+          {QUICK_PROMPTS.map((prompt, i) => (
+            <button
+              key={i}
+              id={`quick-prompt-${i}`}
+              className="quick-prompt-btn"
+              onClick={() => sendMessage(prompt)}
+              disabled={loading}
+            >
+              {prompt}
+            </button>
+          ))}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
