@@ -62,3 +62,33 @@ app.listen(PORT, () => {
     console.log(`Node.js API running on http://localhost:${PORT}`);
     console.log(`Python API URL: ${process.env.PYTHON_API}`);
 });
+
+// Webhook for stock update (simulating ERP system)
+app.post('/api/webhooks/stock-update', async (req, res) => {
+    try {
+        const { productId, newStock } = req.body;
+
+        if (!productId || newStock === undefined) {
+            return res.status(400).json({ error: "productId and newStock are required" });
+        }
+
+        // Update stock in database via Python API
+        await axios.post(`${process.env.PYTHON_API}/update-stock`, {
+            productId,
+            newStock
+        });
+
+        console.log(`[Webhook] Stock updated - Product ID: ${productId}, New Stock: ${newStock}`);
+        
+        res.json({ 
+            status: "success", 
+            message: "Stock updated successfully",
+            productId, 
+            newStock 
+        });
+
+    } catch (error) {
+        console.error("[Webhook] Error:", error.message);
+        res.status(500).json({ error: "Failed to update stock" });
+    }
+});
