@@ -1,0 +1,4 @@
+Drill Machine:
+- Lead time: 10 days
+- Minimum reorder quantity: 30 units
+- Storage temperature: Minimum 10°C

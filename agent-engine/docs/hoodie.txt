@@ -1,0 +1,4 @@
+Hoodie:
+- Lead time: 5 days
+- Minimum reorder quantity: 40 units
+- Storage: Room temperature
