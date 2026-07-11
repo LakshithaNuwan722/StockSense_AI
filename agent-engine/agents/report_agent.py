@@ -19,8 +19,8 @@ def generate_full_report():
         first_product = low_stock[0]['name']
         forecast_info = get_product_forecast(first_product)
     
-    # RAG retrieval
-    rag_context = retrieve_context("product storage temperature lead time reorder rules")
+    # Improved RAG retrieval
+    rag_context = retrieve_context("lead time reorder minimum storage temperature humidity")
     
     prompt = f"""
     You are a professional inventory analyst.
