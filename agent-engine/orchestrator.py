@@ -31,18 +31,22 @@ def classify_intent(state: AgentState) -> AgentState:
     logger.info(f"Classifying intent for query: {query}")
     
     prompt = f"""
-    You are an expert intent classifier for an inventory management system.
-    
-    Classify the following user query into exactly one of these categories:
-    - inventory: Questions about current stock levels, low stock items, product details, or availability
-    - forecast: Questions about future demand, when stock will run out, or sales predictions
-    - report: Requests for comprehensive reports, summaries, executive overviews, or multiple insights
-    
-    Query: {query}
-    
-    Reply with ONLY one of these words: inventory, forecast, or report
-    """
+    You are a strict intent classifier for an inventory system.
 
+    Classify the user query into exactly ONE of these categories:
+
+    - inventory: Questions about stock levels, low stock or product details.
+    - forecast: Questions about when stock will run out or demand prediction  OR questions about lead time, storage, reorder rules.
+    - report: ONLY when the user explicitly asks for a "full report", "executive report", "inventory summary", or "overall report".
+
+    Strict Rules:
+    - If the query contains words like "lead time", "storage", "reorder minimum", "humidity", or "temperature" → classify as forecast
+    - Do NOT classify as "report" unless the user clearly asks for a full/executive report
+
+    Query: {query}
+
+    Reply with ONLY one word: inventory, forecast, or report
+    """
     try:
         response = client.chat.completions.create(
             model="llama-3.3-70b-versatile",
